@@ -4,10 +4,11 @@
 !.env.example
 *.pem
 *.key
-# TODO(Ayaan): add a pattern that ignores GCP service account key files.
-# Hint: they are JSON files, and gcloud usually names them after the project
-# and key id. Think about why a broad pattern is safer than an exact filename.
-
+# GCP service account keys (safety net only; we use Workload Identity instead)
+*-key.json
+*key*.json
+*credentials*.json
+*service-account*.json
 # ---------- Terraform ----------
 # Provider binaries, downloaded by `terraform init`
 .terraform/
