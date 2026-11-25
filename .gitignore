@@ -1,0 +1,58 @@
+# ---------- Secrets (never commit these) ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# TODO(Ayaan): add a pattern that ignores GCP service account key files.
+# Hint: they are JSON files, and gcloud usually names them after the project
+# and key id. Think about why a broad pattern is safer than an exact filename.
+
+# ---------- Terraform ----------
+# Provider binaries, downloaded by `terraform init`
+.terraform/
+# State can contain secrets and real resource IDs; it lives in a GCS bucket
+*.tfstate
+*.tfstate.*
+# Real variable values stay local; commit only the example file
+*.tfvars
+!example.tfvars
+crash.log
+# Note: .terraform.lock.hcl is NOT ignored. It pins provider versions, like a
+# lockfile in any other language, so it should be committed.
+
+# ---------- Kubernetes ----------
+kubeconfig*
+*.kubeconfig
+
+# ---------- Helm ----------
+# Packaged charts and downloaded dependencies are build outputs
+deploy/helm/**/charts/*.tgz
+*.tgz
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ---------- ML / MLflow ----------
+# Local MLflow tracking data and model artifacts; the registry is the source of truth
+mlruns/
+mlartifacts/
+mlflow.db
+# Downloaded datasets are reproducible from the training script
+ml/data/
+
+# ---------- Go ----------
+bin/
+*.test
+*.out
+
+# ---------- OS and editors ----------
+.DS_Store
+.idea/
+*.swp
