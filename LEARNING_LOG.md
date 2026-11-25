@@ -10,6 +10,7 @@
 ## 2026-11-25 Phase 0, Step 2: Repo skeleton
 - What we built: The `mini-assure/` folder layout, `.gitignore`, `Makefile`, this log, `README.md`, and a copy of `CLAUDE.md`.
 - Why it matters: `.gitignore` keeps secrets and Terraform state out of Git from the first commit. Removing a leaked secret from Git history later is much harder than never committing it.
-- Commands I ran:
-- What broke and how I fixed it:
+- Commands I ran: `make check-tools`, `git init -b main`, `git status`, `git add .`, `git commit`, `git check-ignore -v`
+- What broke and how I fixed it: My first `.gitignore` idea was `*.json`, which is too broad: it would silently skip files we need, like the Grafana dashboard JSON in Phase 3. Switched to key-shaped patterns (`*key*.json`, `*credentials*.json`). Also committed before saving `.gitignore`, so the fix went in a second commit. Learned that when several `.gitignore` patterns match, the last one wins.
+- Key lessons: A secret committed once stays in history; rotate it first, then clean history. Commit `.terraform.lock.hcl` (versions and checksums), ignore `.terraform/` (downloaded binaries).
 - Interview angle: At a bank, a secret in Git history is a security incident, even if it is deleted in a later commit.
