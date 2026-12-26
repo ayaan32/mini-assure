@@ -1,0 +1,6 @@
+# Libraries for the ML validator. We add more (scikit-learn, mlflow) in later steps.
+# After the first install we pin exact versions here, so every rebuild is identical.
+datasets==5.2.0
+pandas==3.1.1
+scikit-learn==1.9.1
+mlflow==3.19.0

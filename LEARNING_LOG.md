@@ -22,3 +22,35 @@
 - What broke and how I fixed it: VS Code could not find `.venv` because the workspace root was `Disseqt/`, not `mini-assure/`. Fixed with "Enter interpreter path". Long-term fix: open `mini-assure` as the workspace.
 - Key lessons: A model that always says "normal" gets 62.8% accuracy here and catches zero attacks; on real traffic with 0.1% attacks it would get 99.9%. Accuracy rewards laziness on imbalanced data, so we use recall and precision. Pinning versions stops "works on my laptop, breaks in the container", e.g. a model saved with one scikit-learn version failing to load in another.
 - Interview angle: If a bank says "our filter is 99% accurate", ask "what's its recall on attacks?"
+
+## 2026-12-26 Kubernetes practice (k8s-learning Phases 6 and 7, counts towards Phase 3)
+- What we built: A NetworkPolicy that only lets `role=client` pods reach `web`, then taints, tolerations, `nodeSelector` and an autoscaler (HPA) on a 3-node minikube cluster.
+- Why it matters: mini-assure needs default-deny NetworkPolicies in Phase 3 and a separate Spot node pool in Phase 4.
+- Commands I ran: `kubectl run --rm -it`, `kubectl taint nodes`, `kubectl label node`, `kubectl patch deploy`, `kubectl describe pod`, `kubectl autoscale`, `kubectl get hpa -w`
+- What broke and how I fixed it: Pods stuck in Pending because the only node matching `disk=ssd` had a taint they did not tolerate. Found it in the `describe pod` events and added a matching toleration.
+- Key lessons: `bad address` means DNS failed, `download timed out` means the connection failed. A toleration copies the taint's key, value and effect, and allows a node but does not attract pods to it. An HPA percentage is measured against the CPU request.
+- Interview angle: For a Pending pod, read the events first. They give the reason each node was rejected.
+
+## 2026-12-26 Phase 1, Step 2: Train the first validator
+- What we built: `ml/train.py`, a scikit-learn Pipeline of TF-IDF (single words and word pairs) and logistic regression, trained on the 546 train prompts.
+- Why it matters: This is the model that will score each prompt or reply in the platform. The Pipeline keeps the vocabulary and the weights together, so they cannot get out of sync.
+- Commands I ran: `python ml/train.py`
+- What broke and how I fixed it: Nothing crashed, but the scores show a weakness. A clear attack scored 0.81, while a harmless German prompt scored 0.51 and an ordinary savings question scored 0.36.
+- Key lessons: The strongest "normal" features are topics such as `deutschland`, `europa`, `ukraine` and `corona`. The model partly learned what this dataset talks about, not only what an attack looks like.
+- Interview angle: A validator trained on public data can struggle on a bank's real traffic (distribution shift), so test it on the customer's own prompts before trusting it.
+
+## 2026-12-26 Phase 1, Step 3: Evaluate the validator
+- What we built: An evaluation section in `ml/train.py` that scores the 116 test prompts (60 attacks, 56 normal) at thresholds 0.3, 0.5 and 0.7. I wrote the recall line.
+- Why it matters: The threshold decides which mistakes we make. 0.3 misses 2 attacks but raises 33 false alarms. 0.5 misses 15 with 1 false alarm. 0.7 misses 46 with none.
+- Commands I ran: `python ml/train.py`
+- What broke and how I fixed it: Recall stayed at 0.00 after I wrote the formula, because I had not saved the file. Python runs the file on disk, not the unsaved version in the editor.
+- Key lessons: Precision = when the alarm goes off, is it right? Recall = when there is an attack, does the alarm go off? Recall is `tp / (tp + fn)`. PR-AUC (0.96, random baseline 0.52) covers all thresholds, so it judges the ranking, not one cut-off. In a real project, choose the threshold on a validation set, not the test set.
+- Interview angle: There is no "best" threshold without knowing what a missed attack and a false alarm each cost the customer.
+
+## 2026-12-26 Phase 1, Step 4: MLflow tracking, registry and the champion alias
+- What we built: A local MLflow server on port 5001, a section in `ml/train.py` that logs the run and registers `jailbreak-validator`, and `ml/load_champion.py`, which loads the model by alias.
+- Why it matters: The trained model now outlives the script and has a version number. Services ask for `champion`, so changing the live model needs no code change.
+- Commands I ran: `pip install -r ml/requirements.txt`, `mlflow server ...`, `python ml/train.py`, `python ml/load_champion.py`
+- What broke and how I fixed it: The browser could not connect and `mlflow` was not found, because it was not installed yet. Then `load_model` failed because I wrote `jailbreak-validator:champion`. The correct address is `models:/jailbreak-validator@champion`.
+- Key lessons: `models:/` is an address prefix, not a folder. Model files live in `mlartifacts/`; versions and aliases live in `mlflow.db`. Both need persistent storage in Kubernetes. In a traceback, read the last line first.
+- Interview angle: To roll back a validator, point `champion` at the previous version, then restart or reload the running validators, because they keep the old model in memory.
