@@ -54,3 +54,5 @@
 - What broke and how I fixed it: The browser could not connect and `mlflow` was not found, because it was not installed yet. Then `load_model` failed because I wrote `jailbreak-validator:champion`. The correct address is `models:/jailbreak-validator@champion`.
 - Key lessons: `models:/` is an address prefix, not a folder. Model files live in `mlartifacts/`; versions and aliases live in `mlflow.db`. Both need persistent storage in Kubernetes. In a traceback, read the last line first.
 - Interview angle: To roll back a validator, point `champion` at the previous version, then restart or reload the running validators, because they keep the old model in memory.
+
+2026-12-26 Tutor session, Phase 1: metrics 3 to 4, thresholds 2 to 4, distribution shift 3 to 4, MLflow 3 to 4. Longest to fix: a low threshold is not always the safe choice.
