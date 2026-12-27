@@ -1,0 +1,6 @@
+fastapi==0.168.5
+uvicorn==0.58.0
+mlflow==3.19.0
+# Must match the versions used in training, or the saved model may not load.
+scikit-learn==1.9.1
+skops==0.16.0

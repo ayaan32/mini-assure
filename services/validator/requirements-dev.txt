@@ -1,0 +1,4 @@
+# Only for running the tests. These never go into the image.
+-r requirements.txt
+pytest==9.2.0
+httpx2==2.16.2
