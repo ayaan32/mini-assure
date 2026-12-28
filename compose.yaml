@@ -42,6 +42,26 @@ services:
       interval: 5s
       retries: 20
 
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: assure
+      # The admin password. Our services never use the admin user.
+      # ":?" stops Compose with an error if the value is missing from .env.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      RUNNER_DB_PASSWORD: ${RUNNER_DB_PASSWORD:?set it in .env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?set it in .env}
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      # A named volume keeps the data when the container is removed.
+      - audit-data:/var/lib/postgresql
+    healthcheck:
+      # During first setup Postgres does not listen on 127.0.0.1 yet,
+      # so this only passes once init.sql has finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "assure"]
+      interval: 5s
+      retries: 20
+
   runner:
     build: services/runner
     # A profile keeps the runner out of "docker compose up". We start it by hand.
@@ -57,3 +77,6 @@ services:
         condition: service_healthy
       target-bot:
         condition: service_healthy
+
+volumes:
+  audit-data:

@@ -105,3 +105,11 @@
 - What broke and how I fixed it: "address already in use" on port 5001, because the MLflow I started by hand was still running. Stopped it and ran the command again.
 - Key lessons: Containers find each other by service name (`http://validator:8002`), because 127.0.0.1 inside a container is that container itself. `depends_on` with a health check replaces starting things in order by hand.
 - Interview angle: Compose service names are like Kubernetes Service names, so the same image runs in both and only the environment variables change.
+
+## 2026-12-28 Phase 2, Step 8a: The audit database
+- What we built: A Postgres service in `compose.yaml` and `db/init.sql`, which creates the `results` table and two users. I decided the permissions and wrote the two `GRANT` lines.
+- Why it matters: Results are evidence. The service that writes them must not be able to change or delete them.
+- Commands I ran: `docker compose up -d --wait postgres`, `psql` as `runner` with an `INSERT` (worked) and a `DELETE` (permission denied)
+- What broke and how I fixed it: Nothing broke. I tried to delete evidence on purpose and predicted the "permission denied" correctly.
+- Key lessons: Least privilege means one user per job: `runner` can only `INSERT`, `api` can only `SELECT`. `init.sql` runs only when the volume is empty. Passwords live in `.env`, which Git ignores.
+- Interview angle: "Who can change the audit trail?" is a question a bank will ask, and the database permissions are the answer.
