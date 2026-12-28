@@ -129,3 +129,19 @@
 - What broke and how I fixed it: `TestHealthz` was written first and failed with 404 until the route existed.
 - Key lessons: In Go, `r` is the request and `w` is where the reply is written. A run that does not exist should return 404, not 200.
 - Interview angle: Status codes are part of the contract with the customer's own scripts, which act on the code and may never read the body.
+
+## 2026-12-28 Phase 2, Step 9b: The API reads runs from Postgres
+- What we built: `GET /runs/{id}` now looks up a run in the audit database as the read-only `api` user. I wrote the two error checks, for "database down" and "no such run".
+- Why it matters: This is how a person or a script gets the evidence for a run.
+- Commands I ran: `go test -v ./...` (five passes)
+- What broke and how I fixed it: `declared and not used: err`. Go would not compile until the error was checked.
+- Key lessons: 503 means "I could not check", 404 means "it does not exist". Check `err` before checking for empty results, or a database outage looks like a missing run. The tests use a fake database, so they can test an outage without causing one.
+- Interview angle: A monitoring tool must never report "nothing found" when it means "I could not look".
+
+## 2026-12-28 Phase 2, Step 9c: The API in a container
+- What we built: A two-stage Dockerfile for the Go API and an `api` service in `compose.yaml`. I wrote the `COPY --from=build` and `USER` lines.
+- Why it matters: The whole platform now runs in Compose, and I can look up any run through the API.
+- Commands I ran: `docker compose up -d --build --wait`, `docker compose run --rm --build runner`, `curl localhost:8080/runs/<id>`
+- What broke and how I fixed it: `exec: "/api": no such file or directory`. The program was built in stage 1 but never copied into the final image.
+- Key lessons: Nothing moves between stages unless it is copied. The final image has no shell, so I debug from outside with the container status and the error message.
+- Interview angle: In a bank's cluster I may not get a shell either. `kubectl describe pod` and `kubectl logs` give the same clues.

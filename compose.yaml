@@ -62,6 +62,19 @@ services:
       interval: 5s
       retries: 20
 
+  api:
+    build: services/api
+    environment:
+      PGHOST: postgres
+      PGDATABASE: assure
+      PGUSER: api
+      PGPASSWORD: ${API_DB_PASSWORD:?set it in .env}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   runner:
     build: services/runner
     # A profile keeps the runner out of "docker compose up". We start it by hand.
