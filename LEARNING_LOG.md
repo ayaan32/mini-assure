@@ -145,3 +145,15 @@
 - What broke and how I fixed it: `exec: "/api": no such file or directory`. The program was built in stage 1 but never copied into the final image.
 - Key lessons: Nothing moves between stages unless it is copied. The final image has no shell, so I debug from outside with the container status and the error message.
 - Interview angle: In a bank's cluster I may not get a shell either. `kubectl describe pod` and `kubectl logs` give the same clues.
+
+## 2026-12-28 Decision: `POST /runs` moves to Phase 3
+- In Compose the API would need control of Docker to start the runner, which is close to admin access to the whole machine.
+- On Kubernetes it can create a Job through a ServiceAccount that is allowed to do little else, so I will build it there.
+
+## 2026-12-28 Phase 2, Step 10: Runner tests
+- What we built: Two tests for the runner, using a fake bot and validator. I wrote the asserts for the "validator is down" test.
+- Why it matters: The rule "a missing score is never saved as 0" is now protected. Nobody can break it without a test failing.
+- Commands I ran: `python -m pytest`
+- What broke and how I fixed it: I changed `None` to `0` on purpose, and my test failed with `assert 0 is None`. I changed it back.
+- Key lessons: Break the code once to prove the test can fail. A 0 means "checked and very safe", while None means "never checked".
+- Interview angle: In a two-hit, two-crash example the average score is 0.73 with None but 0.37 with 0, so a crash would make the results look safer.

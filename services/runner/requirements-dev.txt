@@ -1,0 +1,3 @@
+# Only needed to run the tests, so it stays out of the image.
+-r requirements.txt
+pytest==9.2.0
