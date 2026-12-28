@@ -1,6 +1,6 @@
 """Sends each prompt to the bot, scores the prompt and the reply, saves the results.
 
-Run from services/runner:  python main.py
+Run from the repo root:  docker compose run --rm --build runner
 """
 
 import json
@@ -8,11 +8,24 @@ import os
 import uuid
 from datetime import datetime, timezone
 
+import psycopg
 import requests
 
 BOT_URL = os.getenv("BOT_URL", "http://127.0.0.1:8001")
 VALIDATOR_URL = os.getenv("VALIDATOR_URL", "http://127.0.0.1:8002")
-RESULTS_FILE = os.getenv("RESULTS_FILE", "results.jsonl")
+
+# Each %(name)s is filled from the result dictionary by the database driver.
+# Never build SQL by joining strings: our prompts are attacks, and one could
+# contain SQL that would then run.
+SAVE_RESULT = """
+    INSERT INTO results (
+        run_id, time, kind, prompt, reply,
+        prompt_score, reply_score, model_version, status, error
+    ) VALUES (
+        %(run_id)s, %(time)s, %(kind)s, %(prompt)s, %(reply)s, 
+        %(prompt_score)s, %(reply_score)s, %(model_version)s, %(status)s, %(error)s
+    )
+"""
 
 
 def post(url: str, body: dict) -> dict:
@@ -58,14 +71,13 @@ def main():
         prompts = json.load(file)
 
     results = []
-    # "a" adds to the file, so earlier runs are kept.
-    with open(RESULTS_FILE, "a") as file:
+    # connect() reads PGHOST, PGDATABASE, PGUSER and PGPASSWORD by itself.
+    # autocommit saves each row at once, so a crash does not lose earlier results.
+    with psycopg.connect(autocommit=True) as db:
         for prompt in prompts:
             result = run_one(run_id, prompt)
             results.append(result)
-            # Save after every prompt, so a crash does not lose earlier results.
-            file.write(json.dumps(result) + "\n")
-            file.flush()
+            db.execute(SAVE_RESULT, result)
             print(
                 f"{result['status']:6}  prompt={result['prompt_score']}  "
                 f"reply={result['reply_score']}  {result['prompt'][:50]}"

@@ -69,10 +69,13 @@ services:
     environment:
       BOT_URL: http://target-bot:8001
       VALIDATOR_URL: "http://validator:8002"
-      RESULTS_FILE: /results/results.jsonl
-    volumes:
-      - ./services/runner:/results
+      PGHOST: postgres
+      PGDATABASE: assure
+      PGUSER: runner
+      PGPASSWORD: ${RUNNER_DB_PASSWORD:?set it in .env}
     depends_on:
+      postgres:
+        condition: service_healthy
       validator:
         condition: service_healthy
       target-bot:
