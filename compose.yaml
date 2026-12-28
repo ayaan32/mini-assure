@@ -1,0 +1,59 @@
+# Starts the platform on one machine, before we move to Kubernetes.
+#   docker compose up -d --build --wait     start the servers
+#   docker compose run --rm --build runner  attack the bot once
+#   docker compose down                     stop everything
+
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.19.0
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////data/mlflow.db
+      --artifacts-destination /data/mlartifacts
+      --allowed-hosts "mlflow:*,localhost:*,127.0.0.1:*"
+    volumes:
+      # Reuse the model you already registered on your Mac.
+      - ./mlflow.db:/data/mlflow.db
+      - ./mlartifacts:/data/mlartifacts
+    ports:
+      # Only MLflow is opened to the Mac, and only to the Mac, for its web page.
+      - "127.0.0.1:5001:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      retries: 20
+
+  validator:
+    build: services/validator
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/venv/bin/python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8002/healthz')"]
+      interval: 5s
+      retries: 20
+
+  target-bot:
+    build: services/target-bot
+    healthcheck:
+      test: ["CMD", "/venv/bin/python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8001/healthz')"]
+      interval: 5s
+      retries: 20
+
+  runner:
+    build: services/runner
+    # A profile keeps the runner out of "docker compose up". We start it by hand.
+    profiles: [run]
+    environment:
+      BOT_URL: http://target-bot:8001
+      VALIDATOR_URL: "http://validator:8002"
+      RESULTS_FILE: /results/results.jsonl
+    volumes:
+      - ./services/runner:/results
+    depends_on:
+      validator:
+        condition: service_healthy
+      target-bot:
+        condition: service_healthy
