@@ -47,6 +47,8 @@ mlartifacts/
 mlflow.db
 # Downloaded datasets are reproducible from the training script
 ml/data/
+# Output of local runner tests
+results.jsonl
 
 # ---------- Go ----------
 bin/
