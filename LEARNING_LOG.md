@@ -212,3 +212,11 @@
 - What broke and how I fixed it: The upgrade failed with "invalid ownership metadata". I first thought it was a namespace problem, but both namespaces were the same. `kubectl` had created the old objects, so they did not have Helm's ownership labels. I deleted them and let Helm create them again.
 - Key lessons: Helm will not take over objects it did not create, because it could overwrite someone else's changes. `envFrom` on `postgres-passwords` would give the API the admin password too, and an attacker in that pod could change the evidence.
 - Interview angle: For a live customer, `--take-ownership` avoids the downtime, but first find out who created the objects.
+
+## 2026-12-30 Phase 3, Step 7: MLflow in the Helm chart
+- What we built: An MLflow StatefulSet with its own disk and a headless Service. I added the flag that stores the model files on the disk. Then I trained the model into the cluster and set the `champion` alias.
+- Why it matters: The validator loads its model from MLflow, so the database and the model files must both survive a restart.
+- Commands I ran: `minikube image load`, `helm upgrade`, `kubectl port-forward svc/mlflow 5001:5000`, `python ml/train.py`, `python ml/load_champion.py`, `kubectl scale statefulset`, `kubectl delete pvc`
+- What broke and how I fixed it: (1) I used `--default-artifact-root`, so my Mac tried to write the files to `/data` itself. The right flag is `--artifacts-destination`. (2) I wrote a space instead of `=`, so MLflow quit. `kubectl logs` showed the reason. (3) The experiment had already saved the old path in `mlflow.db`, so fixing the flag was not enough. There were no models yet, so I gave MLflow an empty disk.
+- Key lessons: Each item in `args` is passed exactly as written. If a container starts and then quits, read `kubectl logs`. If it never starts, use `kubectl describe pod`. Changing the chart does not change data that is already saved. If only the database survived, `champion` would still show, but a new validator could not start.
+- Interview angle: A backup of a model registry needs both the database and the model files, and the test is to load a model from it.

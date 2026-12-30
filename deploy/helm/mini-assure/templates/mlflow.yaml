@@ -1,0 +1,74 @@
+# The model registry. A StatefulSet, because it owns data, like Postgres.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mlflow
+spec:
+  serviceName: mlflow
+  # SQLite is one file, so only one MLflow may use it.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlflow
+  template:
+    metadata:
+      labels:
+        app: mlflow
+    spec:
+      securityContext:
+        # The image runs as root unless we choose another user.
+        runAsUser: 10001
+        runAsNonRoot: true
+        fsGroup: 10001
+      containers:
+        - name: mlflow
+          image: ghcr.io/mlflow/mlflow:v3.19.0
+          args:
+            - mlflow
+            - server
+            - --host=0.0.0.0
+            - --port=5000
+            # One worker process is enough here, and saves memory.
+            - --workers=1
+            # Runs, versions and aliases. Four slashes mean an absolute path.
+            - --backend-store-uri=sqlite:////data/mlflow.db
+            - --artifacts-destination=/data/mlartifacts
+            # Names callers may use to reach MLflow.
+            - --allowed-hosts=mlflow:*,localhost:*,127.0.0.1:*
+          env:
+            # We don't use background jobs, and they need over 500 MB of memory.
+            - name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION
+              value: "false"
+          ports:
+            - containerPort: 5000
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            {{- toYaml .Values.mlflow.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            periodSeconds: 5
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: {{ .Values.mlflow.storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow
+spec:
+  clusterIP: None
+  selector:
+    app: mlflow
+  ports:
+    - port: 5000
