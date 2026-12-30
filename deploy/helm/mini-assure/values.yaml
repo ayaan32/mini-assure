@@ -1,0 +1,13 @@
+# The settings that can differ between customers. Templates read them from here.
+targetBot:
+  image: target-bot
+  # In quotes, or YAML would read 0.1 as a number.
+  tag: "0.1"
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi

@@ -188,3 +188,11 @@
 - What broke and how I fixed it: I deployed before the Secret existed, on purpose. The events said `secret "api-db" not found`. Once I created the Secret, the same pod started by itself.
 - Key lessons: When a pod is not ready, run `kubectl describe pod` and read the events at the bottom. Base64 is not encryption: anyone who can read the Secret can decode it. RBAC decides who can read it.
 - Interview angle: A bank will also want Secrets encrypted in etcd, or kept in a vault outside the cluster.
+
+## 2026-12-30 Phase 3, Step 4: A first Helm chart
+- What we built: A chart in `deploy/helm/mini-assure` that installs the target bot. I made the image and tag come from `values.yaml`.
+- Why it matters: One chart can serve many customers, each with their own values file, and every release can be undone.
+- Commands I ran: `helm template`, `helm install`, `helm upgrade --set targetBot.tag=9.9`, `helm rollback`, `helm history`
+- What broke and how I fixed it: (1) "repo deploy not found", because I was in the wrong folder. (2) Version 9.9 does not exist, so the upgrade failed with ImagePullBackOff, and I rolled back. (3) The first time, the bot had been deleted before the upgrade, probably by running `kubectl delete -f deploy/raw` again, so no old pod was left to keep serving.
+- Key lessons: Once Helm manages something, change it only through Helm. During a bad release the old pod keeps running, but only if it is still there.
+- Interview angle: At a bank, check who else changes the namespace by hand before trusting a rollback.

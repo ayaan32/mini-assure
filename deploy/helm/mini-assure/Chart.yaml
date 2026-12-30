@@ -1,0 +1,6 @@
+# Describes the chart itself.
+apiVersion: v2
+name: mini-assure
+description: A small AI assurance platform
+# The version of this chart. Raise it whenever the chart changes.
+version: 0.1.0
