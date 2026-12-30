@@ -1,0 +1,14 @@
+# Gives the bot one fixed name and address, however often its pods change.
+apiVersion: v1
+kind: Service
+metadata:
+  # Other pods in this namespace can now call http://target-bot:8001
+  name: target-bot
+  namespace: mini-assure
+spec:
+  selector:
+    app: target-bot
+  ports:
+    # port is what callers use. targetPort is where the container listens.
+    - port: 8001
+      targetPort: 8001

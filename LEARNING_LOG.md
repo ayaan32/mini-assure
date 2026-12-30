@@ -172,3 +172,11 @@
 - What broke and how I fixed it: I pointed the readiness probe at `/wrong`. The new pod stayed at 0/1 with 0 restarts, and the old pod kept running. `kubectl apply` put it back.
 - Key lessons: A failing readiness probe means no traffic. A failing liveness probe means the container is restarted. The second pod came from my change to the Deployment, not from the failing probe.
 - Interview angle: A bad release that never becomes ready does not replace the working version.
+
+## 2026-12-30 Phase 3, Step 2: A Service for the target bot
+- What we built: A Service that gives the bot the fixed name `target-bot` inside the cluster. I wrote the selector.
+- Why it matters: Pod addresses change, so callers need one name that always reaches a ready pod.
+- Commands I ran: `kubectl apply`, `kubectl get endpointslices`, `kubectl run test --image=curlimages/curl`
+- What broke and how I fixed it: curl said "Failed to connect". My edit was not saved, so the Service had no selector and no endpoints. After saving and applying again, the attack worked.
+- Key lessons: `kubectl apply` accepts a Service that matches no pods. "Could not resolve host" is a DNS problem, but "Failed to connect" means the name was found and nothing answered. Check endpoints first.
+- Interview angle: "The Service exists but nothing answers" is a common question, and the first command is `kubectl get endpointslices`.
