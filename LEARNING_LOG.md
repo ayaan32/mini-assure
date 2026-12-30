@@ -180,3 +180,11 @@
 - What broke and how I fixed it: curl said "Failed to connect". My edit was not saved, so the Service had no selector and no endpoints. After saving and applying again, the attack worked.
 - Key lessons: `kubectl apply` accepts a Service that matches no pods. "Could not resolve host" is a DNS problem, but "Failed to connect" means the name was found and nothing answered. Check endpoints first.
 - Interview angle: "The Service exists but nothing answers" is a common question, and the first command is `kubectl get endpointslices`.
+
+## 2026-12-30 Phase 3, Step 3: The Go API with a ConfigMap and a Secret
+- What we built: `deploy/raw/api.yaml` with a ConfigMap, a Deployment and a Service. I added the `secretRef` for the database password.
+- Why it matters: Settings live in Git, but the password does not. It is created in the cluster from `.env`.
+- Commands I ran: `kubectl apply`, `kubectl create secret generic`, `kubectl get pods`
+- What broke and how I fixed it: I deployed before the Secret existed, on purpose. The events said `secret "api-db" not found`. Once I created the Secret, the same pod started by itself.
+- Key lessons: When a pod is not ready, run `kubectl describe pod` and read the events at the bottom. Base64 is not encryption: anyone who can read the Secret can decode it. RBAC decides who can read it.
+- Interview angle: A bank will also want Secrets encrypted in etcd, or kept in a vault outside the cluster.
