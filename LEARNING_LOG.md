@@ -204,3 +204,11 @@
 - What broke and how I fixed it: The row disappeared after I deleted the pod. My mount path had extra characters at the end, so the disk was attached to a folder Postgres never uses. I fixed the path, ran the test again, and the API returned the row.
 - Key lessons: `1/1`, `Bound` and `deployed` all looked healthy while the data was not being saved. `Bound` only means the disk exists. The real test is to delete the pod and look for the data.
 - Interview angle: Before a bank relies on an audit store, restart it on purpose and prove the evidence is still there.
+
+## 2026-12-30 Phase 3, Step 6: The API in the Helm chart
+- What we built: The API's ConfigMap, Deployment and Service in the chart. I wrote the `secretKeyRef` that reads one password.
+- Why it matters: Helm can now install, upgrade and roll back the bot, Postgres and the API together.
+- Commands I ran: `helm template`, `helm upgrade`, `kubectl delete -f deploy/raw/api.yaml`, `curl`
+- What broke and how I fixed it: The upgrade failed with "invalid ownership metadata". I first thought it was a namespace problem, but both namespaces were the same. `kubectl` had created the old objects, so they did not have Helm's ownership labels. I deleted them and let Helm create them again.
+- Key lessons: Helm will not take over objects it did not create, because it could overwrite someone else's changes. `envFrom` on `postgres-passwords` would give the API the admin password too, and an attacker in that pod could change the evidence.
+- Interview angle: For a live customer, `--take-ownership` avoids the downtime, but first find out who created the objects.
