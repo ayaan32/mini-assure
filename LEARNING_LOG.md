@@ -164,3 +164,11 @@
 - What changed: `getRun` now logs the real error before sending 503, and the message says "could not read from" instead of "could not reach".
 - Why it matters: The review showed that the API's own logs could not explain a 503. Now they can.
 - Key lesson: Give the caller a short message and keep the details in the logs, because details can help an attacker.
+
+## 2026-12-30 Phase 3, Step 1: The target bot in Kubernetes
+- What we built: A `mini-assure` namespace and a Deployment for the target bot, with non-root enforced, requests and limits, and two probes. I wrote the readiness probe.
+- Why it matters: Kubernetes now keeps the bot running and replaces it if it dies, which Compose did not do.
+- Commands I ran: `minikube start -p assure`, `minikube image load`, `kubectl apply`, `kubectl rollout status`, `kubectl patch`
+- What broke and how I fixed it: I pointed the readiness probe at `/wrong`. The new pod stayed at 0/1 with 0 restarts, and the old pod kept running. `kubectl apply` put it back.
+- Key lessons: A failing readiness probe means no traffic. A failing liveness probe means the container is restarted. The second pod came from my change to the Deployment, not from the failing probe.
+- Interview angle: A bad release that never becomes ready does not replace the working version.

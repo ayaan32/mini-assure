@@ -1,0 +1,49 @@
+# Keeps one copy of the target bot running, and replaces it if it dies.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: target-bot
+  namespace: mini-assure
+spec:
+  replicas: 1
+  # Which pods belong to this Deployment. Must match the labels just below.
+  selector:
+    matchLabels:
+      app: target-bot
+  # The template for each pod it creates.
+  template:
+    metadata:
+      labels:
+        app: target-bot
+    spec:
+      containers:
+        - name: target-bot
+          image: target-bot:0.1
+          ports:
+            - containerPort: 8001
+          securityContext:
+            # Kubernetes refuses to start the container if it would run as root.
+            runAsNonRoot: true
+            # The process can never gain more permissions than it started with.
+            allowPrivilegeEscalation: false
+          resources:
+            # Reserved for the pod. The scheduler uses this to pick a node.
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            # The most it may use. Over the memory limit, it is killed.
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          # Is it stuck? After 3 failures in a row, restart the container.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8001
+            periodSeconds: 10
+          # Is it ready? Until this passes, the pod gets no traffic.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8001
+            periodSeconds: 5

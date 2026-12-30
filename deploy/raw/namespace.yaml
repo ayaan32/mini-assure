@@ -1,0 +1,5 @@
+# A namespace is a folder for our objects, so they stay apart from other teams'.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mini-assure
