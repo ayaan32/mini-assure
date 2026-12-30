@@ -1,0 +1,84 @@
+# The audit database.
+# The passwords come from a Secret called postgres-passwords, made by hand.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+data:
+  # Copy files/init.sql into this object, indented by 4 spaces.
+  init.sql: |
+    {{- .Files.Get "files/init.sql" | nindent 4 }}
+---
+# A StatefulSet is for pods that own data. The pod is always called postgres-0
+# and always gets the same disk back.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      securityContext:
+        # 999 is the postgres user in this image.
+        runAsUser: 999
+        runAsNonRoot: true
+        # Lets that user write to the disk.
+        fsGroup: 999
+      containers:
+        - name: postgres
+          image: postgres:18.7
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: assure
+          envFrom:
+            - secretRef:
+                name: postgres-passwords
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+            - name: data
+              mountPath: /var/lib/postgresql
+          resources:
+            {{- toYaml .Values.postgres.resources | nindent 12 }}
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, assure]
+            periodSeconds: 5
+      volumes:
+        - name: init
+          configMap:
+            name: postgres-init
+  # Asks the cluster for a disk, which outlives the pod.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        # One node at a time may write to it.
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: {{ .Values.postgres.storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  # "None" makes the name point straight at the pod, as StatefulSets expect.
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - port: 5432

@@ -196,3 +196,11 @@
 - What broke and how I fixed it: (1) "repo deploy not found", because I was in the wrong folder. (2) Version 9.9 does not exist, so the upgrade failed with ImagePullBackOff, and I rolled back. (3) The first time, the bot had been deleted before the upgrade, probably by running `kubectl delete -f deploy/raw` again, so no old pod was left to keep serving.
 - Key lessons: Once Helm manages something, change it only through Helm. During a bad release the old pod keeps running, but only if it is still there.
 - Interview angle: At a bank, check who else changes the namespace by hand before trusting a rollback.
+
+## 2026-12-30 Phase 3, Step 5: Postgres with storage that survives a restart
+- What we built: A Postgres StatefulSet in the Helm chart, with a 1 GB disk, a headless Service and the init script. I wrote the mount for the disk. `init.sql` moved from `db/` into the chart, and Compose uses it from there.
+- Why it matters: A pod's own files are lost when it is deleted. Audit evidence must not be.
+- Commands I ran: `kubectl create secret generic`, `helm upgrade`, `kubectl get pods,pvc`, `kubectl delete pod postgres-0`, `curl`
+- What broke and how I fixed it: The row disappeared after I deleted the pod. My mount path had extra characters at the end, so the disk was attached to a folder Postgres never uses. I fixed the path, ran the test again, and the API returned the row.
+- Key lessons: `1/1`, `Bound` and `deployed` all looked healthy while the data was not being saved. `Bound` only means the disk exists. The real test is to delete the pod and look for the data.
+- Interview angle: Before a bank relies on an audit store, restart it on purpose and prove the evidence is still there.

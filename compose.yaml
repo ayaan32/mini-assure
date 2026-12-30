@@ -52,7 +52,7 @@ services:
       RUNNER_DB_PASSWORD: ${RUNNER_DB_PASSWORD:?set it in .env}
       API_DB_PASSWORD: ${API_DB_PASSWORD:?set it in .env}
     volumes:
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./deploy/helm/mini-assure/files/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       # A named volume keeps the data when the container is removed.
       - audit-data:/var/lib/postgresql
     healthcheck:
