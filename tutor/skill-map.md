@@ -18,3 +18,21 @@ Misconceptions and gaps:
 
 Covered: precision, recall, accuracy trap, PR-AUC baseline, review bands,
 unseen words, storing model version per score, rollback and restart
+
+## Phase 2: Services
+Date: 2026-12-30 | Target: 4/5 | Status: passed (follow-ups needed in the final assessment)
+
+- Dockerfiles (multi-stage, non-root): 4/5
+- Service-to-service calls and config: 4/5
+- Testing a small API: 4/5
+
+Misconceptions and gaps:
+- Did not know that a fake hides mistakes in the thing it replaces (fixed)
+- Could not say why non-root matters if the container has nothing valuable (fixed)
+- Missed the absent COPY --from=build until shown the error (retest)
+- Said Postgres was down when the runner had just saved to it (retest)
+- Names the principle but leaves out what it prevents (retest)
+
+Covered: layer caching, image scanning, environment variables, 127.0.0.1 in a
+container, health checks, 404 vs 503, least-privilege users, fakes vs
+integration tests, debugging without a shell

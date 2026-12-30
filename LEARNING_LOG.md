@@ -157,3 +157,5 @@
 - What broke and how I fixed it: I changed `None` to `0` on purpose, and my test failed with `assert 0 is None`. I changed it back.
 - Key lessons: Break the code once to prove the test can fail. A 0 means "checked and very safe", while None means "never checked".
 - Interview angle: In a two-hit, two-crash example the average score is 0.73 with None but 0.37 with 0, so a crash would make the results look safer.
+
+2026-12-30 Tutor review, Phase 2: Dockerfiles 3 to 4, service calls and config 3 to 4, testing 2 to 4. Took longest to fix: working out which side is broken from the clues given.
