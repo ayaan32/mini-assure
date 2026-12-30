@@ -42,7 +42,9 @@ func getRun(find findResults) http.HandlerFunc {
 		results, err := find(ctx, runID)
 
 		if err != nil {
-			writeError(w, http.StatusServiceUnavailable, "could not reach the audit database")
+			// The caller gets a short message. The real cause goes in our logs.
+			log.Printf("could not read run %s: %v", id, err)
+			writeError(w, http.StatusServiceUnavailable, "could not read from the audit database")
 			return
 		}
 		if len(results) == 0 {

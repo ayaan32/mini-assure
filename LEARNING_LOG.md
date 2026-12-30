@@ -159,3 +159,8 @@
 - Interview angle: In a two-hit, two-crash example the average score is 0.73 with None but 0.37 with 0, so a crash would make the results look safer.
 
 2026-12-30 Tutor review, Phase 2: Dockerfiles 3 to 4, service calls and config 3 to 4, testing 2 to 4. Took longest to fix: working out which side is broken from the clues given.
+
+## 2026-12-30 Phase 2: The API logs the real database error
+- What changed: `getRun` now logs the real error before sending 503, and the message says "could not read from" instead of "could not reach".
+- Why it matters: The review showed that the API's own logs could not explain a 503. Now they can.
+- Key lesson: Give the caller a short message and keep the details in the logs, because details can help an attacker.
