@@ -252,3 +252,11 @@
 - What broke and how I fixed it: On purpose, I started 12 runs at once. Pods reached the cap of 10, and the rest were refused with `exceeded quota`. I expected the blocked runs to fail, but they waited, and Kubernetes retried them when space was free.
 - Key lessons: The quota must leave room for upgrades, when old and new pods run side by side. A 202 only promises that the Job was created. The Job controller creates the pod later, so the API does not see a quota refusal.
 - Interview angle: If a customer says "I got a 202 but nothing is running", check the Job's events. The quota may be full.
+
+## 2026-12-31 Phase 3, Step 12: NetworkPolicies
+- What we built: A default-deny policy for the whole namespace, a rule that allows DNS, and one policy per service with only the connections it needs. I wrote the rule that lets only the API and the runner reach Postgres.
+- Why it matters: The bot is weak on purpose. If it is hacked, it must not reach the audit database or the internet.
+- Commands I ran: `helm upgrade`, `kubectl describe networkpolicy postgres`, `kubectl logs job/...`, `kubectl exec deploy/target-bot -- python -c ...` to try the attack
+- What broke and how I fixed it: On purpose, I took out the Postgres ingress rule. The run stayed `Running` with an empty log, because the runner connects to Postgres first and its traffic was dropped. With the rule back, a new run finished in 5 seconds.
+- Key lessons: A connection needs egress on the caller and ingress on the target. A blocked connection hangs and then times out, and is not refused. In a `from` or `to` list, each dash is a separate entry and only one has to match. Two selectors under one dash must both match.
+- Interview angle: If an app hangs at a bank while every pod looks healthy, check the NetworkPolicies on both sides, and DNS.

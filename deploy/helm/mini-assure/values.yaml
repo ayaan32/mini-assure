@@ -1,4 +1,8 @@
 # The settings that can differ between customers. Templates read them from here.
+
+# The port of the Kubernetes API itself. minikube uses 8443, many others 443 or 6443.
+kubernetesApiPort: 8443
+
 targetBot:
   image: target-bot
   # In quotes, or YAML would read 0.1 as a number.
