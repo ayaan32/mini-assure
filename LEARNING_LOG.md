@@ -220,3 +220,11 @@
 - What broke and how I fixed it: (1) I used `--default-artifact-root`, so my Mac tried to write the files to `/data` itself. The right flag is `--artifacts-destination`. (2) I wrote a space instead of `=`, so MLflow quit. `kubectl logs` showed the reason. (3) The experiment had already saved the old path in `mlflow.db`, so fixing the flag was not enough. There were no models yet, so I gave MLflow an empty disk.
 - Key lessons: Each item in `args` is passed exactly as written. If a container starts and then quits, read `kubectl logs`. If it never starts, use `kubectl describe pod`. Changing the chart does not change data that is already saved. If only the database survived, `champion` would still show, but a new validator could not start.
 - Interview angle: A backup of a model registry needs both the database and the model files, and the test is to load a model from it.
+
+## 2026-12-31 Phase 3, Step 8: The validator in the Helm chart
+- What we built: A Deployment and a Service for the validator, which loads `champion` from MLflow inside the cluster. I wrote the startup probe.
+- Why it matters: The validator must download its model before it can answer. The startup probe gives it time, so the liveness probe does not restart it too early.
+- Commands I ran: `minikube image load`, `helm upgrade`, `curl` to `/score`, `kubectl rollout restart`, `kubectl rollout status`
+- What broke and how I fixed it: On purpose, I removed the `champion` alias and restarted the validator. The new pod kept failing, and the old one stayed because the new one never became ready. When I put the alias back, the rollout finished by itself.
+- Key lessons: A Deployment keeps the old pod until the new one is ready. The old pod still had the model in memory, so a registry problem only shows up at the next restart.
+- Interview angle: A validator can look healthy while its registry is broken, so test a restart before you trust it.
