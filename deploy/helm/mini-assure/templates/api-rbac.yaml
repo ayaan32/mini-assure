@@ -1,0 +1,36 @@
+# Lets the API start red-team runs, and nothing else.
+
+# Who: an identity for the API's pod.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+---
+# What: a list of allowed actions, only in this namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: start-runs
+rules:
+  # Read the run template, and no other CronJob.
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    resourceNames: [runner]
+    verbs: [get]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create]
+---
+# Joins the two: this identity gets these permissions.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: api-start-runs
+subjects:
+  - kind: ServiceAccount
+    name: api
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: start-runs

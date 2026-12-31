@@ -22,6 +22,8 @@ spec:
       labels:
         app: api
     spec:
+      # Defined in api-rbac.yaml. Without this, the pod uses "default".
+      serviceAccountName: api
       containers:
         - name: api
           image: "{{ .Values.api.image }}:{{ .Values.api.tag }}"
