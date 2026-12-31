@@ -260,3 +260,8 @@
 - What broke and how I fixed it: On purpose, I took out the Postgres ingress rule. The run stayed `Running` with an empty log, because the runner connects to Postgres first and its traffic was dropped. With the rule back, a new run finished in 5 seconds.
 - Key lessons: A connection needs egress on the caller and ingress on the target. A blocked connection hangs and then times out, and is not refused. In a `from` or `to` list, each dash is a separate entry and only one has to match. Two selectors under one dash must both match.
 - Interview angle: If an app hangs at a bank while every pod looks healthy, check the NetworkPolicies on both sides, and DNS.
+
+## 2026-12-31 Decision: start Phase 4 (GKE) before finishing Phase 3
+- Why: I want to see how all the parts work together first, and come back to the details later.
+- Parked until the rest of the project is done: monitoring (Prometheus, Grafana, `/metrics`, a dashboard), a ServiceAccount for each service, Ingress, and the Phase 3 tutor review.
+- Already started: `deploy/monitoring/values.yaml` installs on a test cluster (kube-prometheus-stack 97.3.1), but it is not on my own cluster yet.

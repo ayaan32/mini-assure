@@ -1,0 +1,64 @@
+# Our settings for the kube-prometheus-stack chart. Everything else keeps the
+# chart's default. The chart is made for big clusters, so we turn parts off.
+
+prometheus:
+  prometheusSpec:
+    # How long to keep the numbers. Older ones are deleted.
+    retention: 2d
+    # There is no disk, so a new Prometheus pod starts empty. Fine on a laptop.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 400Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+
+grafana:
+  admin:
+    # Made by hand, like postgres-passwords, so no password is in Git.
+    existingSecret: grafana-admin
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+# Sends alerts to email or Slack. We have no alerts to send yet.
+alertmanager:
+  enabled: false
+
+# Reports on the machine itself. We care about the pods.
+nodeExporter:
+  enabled: false
+
+# Parts of Kubernetes that minikube does not let Prometheus reach. GKE hides
+# most of them too. Left on, they would always show as down.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
