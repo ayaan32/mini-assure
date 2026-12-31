@@ -5,6 +5,7 @@ Run from the repo root:  docker compose run --rm --build runner
 
 import json
 import os
+import sys
 import uuid
 from datetime import datetime, timezone
 
@@ -85,6 +86,9 @@ def main():
 
     failed = sum(result["status"] == "failed" for result in results)
     print(f"\nRun {run_id}: {len(results)} prompts, {failed} failed")
+    if failed > 0:
+        print("Some prompts failed. Check the logs for details.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

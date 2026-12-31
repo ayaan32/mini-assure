@@ -1,0 +1,47 @@
+# A template for red-team runs. Each run is a Job made from this CronJob.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: runner
+spec:
+  # A schedule is required: this one means 02:00 every night.
+  schedule: "0 2 * * *"
+  # Never start by schedule for now. We start each run by hand.
+  suspend: true
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      # Delete finished Jobs after a day. The results stay in Postgres.
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: runner
+        spec:
+          # A Job must use Never or OnFailure, because its pod is meant to finish.
+          restartPolicy: Never
+          containers:
+            - name: runner
+              image: "{{ .Values.runner.image }}:{{ .Values.runner.tag }}"
+              env:
+                - name: BOT_URL
+                  value: http://target-bot:8001
+                - name: VALIDATOR_URL
+                  value: http://validator:8002
+                - name: PGHOST
+                  value: postgres
+                - name: PGDATABASE
+                  value: assure
+                - name: PGUSER
+                  value: runner
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-passwords 
+                      key: RUNNER_DB_PASSWORD
+              securityContext:
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+              resources:
+                {{- toYaml .Values.runner.resources | nindent 16 }}

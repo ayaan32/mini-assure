@@ -228,3 +228,11 @@
 - What broke and how I fixed it: On purpose, I removed the `champion` alias and restarted the validator. The new pod kept failing, and the old one stayed because the new one never became ready. When I put the alias back, the rollout finished by itself.
 - Key lessons: A Deployment keeps the old pod until the new one is ready. The old pod still had the model in memory, so a registry problem only shows up at the next restart.
 - Interview angle: A validator can look healthy while its registry is broken, so test a restart before you trust it.
+
+## 2026-12-31 Phase 3, Step 9: The runner as a Job
+- What we built: A suspended CronJob in the chart, used as a template for red-team runs. I set `backoffLimit: 0` and gave the runner its own database password. Then I made `main.py` exit with code 1 when any prompt fails, and released it as `runner:0.2`.
+- Why it matters: The whole red-team run now happens inside Kubernetes, and a run that did not work is marked `Failed`.
+- Commands I ran: `kubectl create job --from=cronjob/runner`, `kubectl wait`, `kubectl logs job/...`, `kubectl scale`, `docker build`, `helm upgrade`
+- What broke and how I fixed it: On purpose, I turned the bot off. All 6 prompts failed, but the Job said `Complete`, because the runner still exited with code 0. After the fix, the same failure shows as `Failed`.
+- Key lessons: Kubernetes reads the exit code, not the log. A retry would leave rows from a half-finished run under another run id. New code gets a new image tag. Job names must be unique in a namespace.
+- Interview angle: A green nightly job does not prove that the attacks reached the bot. One failed prompt also marks the run as `Failed`, so the API's `failed` and `total` numbers give the full picture.
