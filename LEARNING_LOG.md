@@ -244,3 +244,11 @@
 - What broke and how I fixed it: On purpose, I deleted the RoleBinding. `POST /runs` returned 503 and the log said `forbidden`. `helm upgrade` put the RoleBinding back.
 - Key lessons: RBAC answers who can do what, and a Role only works in its own namespace. An identity that can create any Job can also get the Secrets in that namespace, because the kubelet reads them for the Job's pod. Right after a run starts, the API says 404, because no rows are saved yet.
 - Interview angle: Known gaps to raise with a bank: `POST /runs` has no login, and Jobs should run in their own namespace, away from the admin password.
+
+## 2026-12-31 Phase 3, Step 11: Limits for the whole namespace
+- What we built: A ResourceQuota that caps all pods in the namespace together, and a LimitRange that fills in requests and limits for containers that set none. I worked out `limits.memory: 4Gi`.
+- Why it matters: Without a cap, someone could start 500 runs and fill a cluster that other teams share.
+- Commands I ran: `helm upgrade`, `kubectl describe quota total`, `kubectl run plain`, a loop of 12 `POST /runs`, `kubectl get events --field-selector reason=FailedCreate`
+- What broke and how I fixed it: On purpose, I started 12 runs at once. Pods reached the cap of 10, and the rest were refused with `exceeded quota`. I expected the blocked runs to fail, but they waited, and Kubernetes retried them when space was free.
+- Key lessons: The quota must leave room for upgrades, when old and new pods run side by side. A 202 only promises that the Job was created. The Job controller creates the pod later, so the API does not see a quota refusal.
+- Interview angle: If a customer says "I got a 202 but nothing is running", check the Job's events. The quota may be full.

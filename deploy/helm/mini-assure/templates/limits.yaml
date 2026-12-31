@@ -1,0 +1,29 @@
+# Limits for the namespace, so one app cannot use up a shared cluster.
+
+# The most that all pods together may use.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: total
+spec:
+  hard:
+    pods: "10"
+    requests.cpu: "1"
+    requests.memory: 2Gi
+    limits.cpu: "5"
+    limits.memory: 4Gi
+---
+# Values for any container that does not set its own.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      default:
+        cpu: 250m
+        memory: 128Mi
