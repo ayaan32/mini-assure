@@ -24,7 +24,7 @@ postgres:
 
 api:
   image: api
-  tag: "0.1"
+  tag: "0.2"
   replicas: 1
   resources:
     requests:
@@ -58,7 +58,7 @@ validator:
 
 runner:
   image: runner
-  tag: "0.2"
+  tag: "0.3"
   resources:
     requests:
       cpu: 50m

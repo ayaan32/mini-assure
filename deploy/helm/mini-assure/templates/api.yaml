@@ -39,6 +39,11 @@ spec:
                 secretKeyRef:
                   name: postgres-passwords
                   key: API_DB_PASSWORD
+            # Kubernetes fills this in, so the API knows where to create Jobs.
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
           securityContext:
             runAsNonRoot: true
             allowPrivilegeEscalation: false

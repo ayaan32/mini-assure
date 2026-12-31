@@ -236,3 +236,11 @@
 - What broke and how I fixed it: On purpose, I turned the bot off. All 6 prompts failed, but the Job said `Complete`, because the runner still exited with code 0. After the fix, the same failure shows as `Failed`.
 - Key lessons: Kubernetes reads the exit code, not the log. A retry would leave rows from a half-finished run under another run id. New code gets a new image tag. Job names must be unique in a namespace.
 - Interview angle: A green nightly job does not prove that the attacks reached the bot. One failed prompt also marks the run as `Failed`, so the API's `failed` and `total` numbers give the full picture.
+
+## 2026-12-31 Phase 3, Step 10: The API starts red-team runs
+- What we built: A ServiceAccount, Role and RoleBinding that let the API create Jobs, and `POST /runs`, which starts a run and returns its id. I wrote the rule for creating Jobs, the 202 reply and the line in `main.py` that reads `RUN_ID`. New versions: `api:0.2` and `runner:0.3`.
+- Why it matters: Anyone who can reach the API can start a run without having access to the cluster. The API creates the run id, so the caller can ask for the results later.
+- Commands I ran: `kubectl auth can-i ... --as=...`, `docker build`, `minikube image load`, `helm upgrade`, `curl -X POST`
+- What broke and how I fixed it: On purpose, I deleted the RoleBinding. `POST /runs` returned 503 and the log said `forbidden`. `helm upgrade` put the RoleBinding back.
+- Key lessons: RBAC answers who can do what, and a Role only works in its own namespace. An identity that can create any Job can also get the Secrets in that namespace, because the kubelet reads them for the Job's pod. Right after a run starts, the API says 404, because no rows are saved yet.
+- Interview angle: Known gaps to raise with a bank: `POST /runs` has no login, and Jobs should run in their own namespace, away from the admin password.

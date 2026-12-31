@@ -67,7 +67,7 @@ def run_one(run_id: str, prompt: dict) -> dict:
 
 
 def main():
-    run_id = str(uuid.uuid4())
+    run_id = os.getenv("RUN_ID") or str(uuid.uuid4())
     with open("prompts.json") as file:
         prompts = json.load(file)
 

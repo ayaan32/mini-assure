@@ -5,12 +5,17 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
+	"os"
 	"time"
+	"uuid"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rest"
 )
 
 // writeJSON sends any value back as JSON with the given status code.
@@ -69,14 +74,32 @@ func getRun(find findResults) http.HandlerFunc {
 	}
 }
 
+// postRun returns a handler that starts a run and sends back its id.
+func postRun(start startRun) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// We choose the id, so we can tell the caller which run to ask for later.
+		runID := uuid.New().String()
+
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		if err := start(ctx, runID); err != nil {
+			log.Printf("could not start run %s: %v", runID, err)
+			writeError(w, http.StatusServiceUnavailable, "could not start the run")
+			return
+		}
+		writeJSON(w, http.StatusAccepted, map[string]string{"run_id": runID})
+	}
+}
+
 // healthz says the server is running. It does not check anything else.
 func healthz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 // newRouter connects each method and path to the function that handles it.
-func newRouter(find findResults) *http.ServeMux {
+func newRouter(find findResults, start startRun) *http.ServeMux {
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /runs", postRun(start))
 	mux.HandleFunc("GET /runs/{id}", getRun(find))
 	mux.HandleFunc("GET /healthz", healthz)
 	return mux
@@ -90,7 +113,22 @@ func main() {
 	}
 	defer pool.Close()
 
+	start := startRun(func(context.Context, string) error {
+		return errors.New("not running inside Kubernetes")
+	})
+	// Uses the ServiceAccount token that Kubernetes puts in the pod.
+	if config, err := rest.InClusterConfig(); err != nil {
+		// In Docker Compose there is no Kubernetes, but reading results still works.
+		log.Printf("cannot start runs: %v", err)
+	} else {
+		client, err := kubernetes.NewForConfig(config)
+		if err != nil {
+			log.Fatalf("bad Kubernetes settings: %v", err)
+		}
+		start = startInKubernetes(client, os.Getenv("POD_NAMESPACE"))
+	}
+
 	log.Println("API listening on port 8080")
 	// ListenAndServe only returns if something goes wrong, such as a used port.
-	log.Fatal(http.ListenAndServe(":8080", newRouter(findInPostgres(pool))))
+	log.Fatal(http.ListenAndServe(":8080", newRouter(findInPostgres(pool), start)))
 }
