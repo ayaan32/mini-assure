@@ -265,3 +265,11 @@
 - Why: I want to see how all the parts work together first, and come back to the details later.
 - Parked until the rest of the project is done: monitoring (Prometheus, Grafana, `/metrics`, a dashboard), a ServiceAccount for each service, Ingress, and the Phase 3 tutor review.
 - Already started: `deploy/monitoring/values.yaml` installs on a test cluster (kube-prometheus-stack 97.3.1), but it is not on my own cluster yet.
+
+## 2027-01-01 Phase 4, Steps 1 and 2: Google Cloud access and the state bucket
+- What we built: My first Terraform code. It creates one bucket, which will hold the state of the main Terraform code. I wrote the versioning block.
+- Why it matters: State is Terraform's record of what it created. Without it, `plan` wants to create everything again, and `destroy` does not delete the old cluster, which keeps using credit.
+- Commands I ran: `gcloud auth application-default login`, `terraform init`, `terraform plan`, `terraform apply`, `gcloud storage buckets update --no-versioning`
+- What broke and how I fixed it: On purpose, I turned versioning off outside Terraform. This is drift: the real bucket no longer matches the code. `terraform apply` turned it back on.
+- Key lessons: The state bucket has its own folder, so destroying the cluster cannot delete the state. GKE cannot use images that exist only on my Mac, so they need a registry.
+- Interview angle: When a plan wants to undo a manual change, first find out who made it and why. Then either add it to the code or undo it on purpose.
