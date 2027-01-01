@@ -273,3 +273,11 @@
 - What broke and how I fixed it: On purpose, I turned versioning off outside Terraform. This is drift: the real bucket no longer matches the code. `terraform apply` turned it back on.
 - Key lessons: The state bucket has its own folder, so destroying the cluster cannot delete the state. GKE cannot use images that exist only on my Mac, so they need a registry.
 - Interview angle: When a plan wants to undo a manual change, first find out who made it and why. Then either add it to the code or undo it on purpose.
+
+## 2027-01-01 Phase 4, Step 3: The network
+- What we built: A private network, one subnet with separate ranges for nodes, pods and Services, a router and Cloud NAT. I wrote the `services` range. The state is now in the bucket.
+- Why it matters: The nodes will have no public address. Cloud NAT lets them download images, but nobody outside can open a connection to them.
+- Commands I ran: `gcloud services enable`, `terraform init -backend-config=...`, `terraform plan`, `terraform apply`, `terraform state list`
+- What broke and how I fixed it: I ran Terraform in `bootstrap/` by mistake, so it planned the bucket code. Terraform works on the folder I am in, so I check `pwd` and the plan first.
+- Key lessons: GKE gives each node a block of 256 pod addresses, so a `/24` for pods allows only 1 node. Private Google Access reaches Google services without the internet. Cloud NAT is for everything else.
+- Interview angle: For a bank, I would start with a private registry and Private Google Access, and no way out to the internet.
