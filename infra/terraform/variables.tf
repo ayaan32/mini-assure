@@ -9,3 +9,9 @@ variable "region" {
   type        = string
   default     = "europe-west1"
 }
+
+variable "zone" {
+  description = "The one zone the cluster runs in."
+  type        = string
+  default     = "europe-west1-b"
+}

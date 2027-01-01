@@ -281,3 +281,11 @@
 - What broke and how I fixed it: I ran Terraform in `bootstrap/` by mistake, so it planned the bucket code. Terraform works on the folder I am in, so I check `pwd` and the plan first.
 - Key lessons: GKE gives each node a block of 256 pod addresses, so a `/24` for pods allows only 1 node. Private Google Access reaches Google services without the internet. Cloud NAT is for everything else.
 - Interview angle: For a bank, I would start with a private registry and Private Google Access, and no way out to the internet.
+
+## 2027-01-01 Phase 4, Step 4: The GKE cluster
+- What we built: A private GKE cluster in one zone, with one Spot node that has its own low-permission service account. I connected the cluster to my `pods` and `services` ranges.
+- Why it matters: This is where the app will run. The node has no public address, and Dataplane V2 enforces the NetworkPolicies.
+- Commands I ran: `terraform apply`, `gcloud container clusters get-credentials`, `kubectl get nodes -o wide`, `kubectl get pods -A`
+- What broke and how we fixed it: Google's managed Prometheus was still running, although `monitoring_service` was "none". The first fix failed with error 400, because ten metric groups were still on. `enable_components = []` turned those off too.
+- Key lessons: A clean plan can still fail at apply, because Google checks its own rules then. After an apply, look at what is really running. `kubectl` talks to the control plane, not to the node. If Google takes the Spot node back, the audit data survives, because the disk is separate.
+- Interview angle: With Google's logging and monitoring off, we avoid paying for two systems, but we must run our own or we see nothing.

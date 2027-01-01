@@ -21,9 +21,6 @@ resource "google_compute_subnetwork" "gke" {
     ip_cidr_range = "10.20.0.0/16"
   }
 
-  # TODO(Ayaan): add a second secondary range called "services", for the
-  # Services. It needs 4,096 addresses and must not overlap the other two.
-  # Hint: /24 is 256 addresses, and every step down (/23, /22) doubles it.
   secondary_ip_range {
     range_name    = "services"
     ip_cidr_range = "10.30.0.0/20"
