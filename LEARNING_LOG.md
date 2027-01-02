@@ -289,3 +289,11 @@
 - What broke and how we fixed it: Google's managed Prometheus was still running, although `monitoring_service` was "none". The first fix failed with error 400, because ten metric groups were still on. `enable_components = []` turned those off too.
 - Key lessons: A clean plan can still fail at apply, because Google checks its own rules then. After an apply, look at what is really running. `kubectl` talks to the control plane, not to the node. If Google takes the Spot node back, the audit data survives, because the disk is separate.
 - Interview angle: With Google's logging and monitoring off, we avoid paying for two systems, but we must run our own or we see nothing.
+
+## 2027-01-02 Phase 4, Steps 5 to 7: The app on GKE
+- What we built: A private image registry that the nodes can only read from, images built for `amd64`, and `values-gke.yaml`. Then I installed the same Helm chart on GKE, trained the model into it and started a red-team run.
+- Why it matters: The same chart now runs on my Mac and on Google Cloud. Only the settings change.
+- Commands I ran: `docker build --platform linux/amd64`, `docker push`, `helm install -f values-gke.yaml --set imageRegistry=...`, `python ml/train.py`, `curl -X POST /runs`
+- What broke and how I fixed it: Every name lookup failed on GKE, so the validator hung at startup. I first thought it was the missing model. GKE has an extra DNS pod on each node, `node-local-dns`, and my NetworkPolicy allowed only `kube-dns`. I added a second entry for it.
+- Key lessons: If a pod that has nothing to do with the suspect fails in the same way, the cause is something they share, such as DNS. Images contain programs for one type of processor. The model file is data, so it works on any of them.
+- Interview angle: A chart that works on one cluster can fail on another because of its DNS, processor type or API port. Check these before an install at a customer.

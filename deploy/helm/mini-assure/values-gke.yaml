@@ -1,0 +1,4 @@
+# Only what is different on GKE. Everything else comes from values.yaml.
+# The registry address contains the project id, so we pass it on the command
+# line: --set imageRegistry=...
+kubernetesApiPort: 443

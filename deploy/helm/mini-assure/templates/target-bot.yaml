@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: target-bot
-          image: "{{ .Values.targetBot.image }}:{{ .Values.targetBot.tag }}"
+          image: "{{ .Values.imageRegistry }}{{ .Values.targetBot.image }}:{{ .Values.targetBot.tag }}"
           ports:
             - containerPort: 8001
           securityContext:

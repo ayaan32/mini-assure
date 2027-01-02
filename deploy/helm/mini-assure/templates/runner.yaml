@@ -23,7 +23,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: runner
-              image: "{{ .Values.runner.image }}:{{ .Values.runner.tag }}"
+              image: "{{ .Values.imageRegistry }}{{ .Values.runner.image }}:{{ .Values.runner.tag }}"
               env:
                 - name: BOT_URL
                   value: http://target-bot:8001

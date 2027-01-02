@@ -1,7 +1,11 @@
 # The settings that can differ between customers. Templates read them from here.
 
-# The port of the Kubernetes API itself. minikube uses 8443, many others 443 or 6443.
+# The port of the Kubernetes API itself. minikube uses 8443, GKE uses 443.
 kubernetesApiPort: 8443
+
+# Goes in front of our own image names, and must end with a slash. Empty means
+# the images are already on the node, as in minikube.
+imageRegistry: ""
 
 targetBot:
   image: target-bot

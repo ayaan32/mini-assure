@@ -26,7 +26,7 @@ spec:
       serviceAccountName: api
       containers:
         - name: api
-          image: "{{ .Values.api.image }}:{{ .Values.api.tag }}"
+          image: "{{ .Values.imageRegistry }}{{ .Values.api.image }}:{{ .Values.api.tag }}"
           ports:
             - containerPort: 8080
           envFrom:
